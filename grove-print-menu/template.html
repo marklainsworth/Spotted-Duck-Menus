@@ -269,12 +269,24 @@ function spread(){
   for (const l of document.querySelectorAll(".food .list")){
     l.style.setProperty("--item-gap","14px");
     const items=l.children.length; if (items<2) continue;
-    const kids=[...l.children], used=kids.reduce((s,k)=>s+k.getBoundingClientRect().height,0)/(parseFloat(getComputedStyle(l.closest(".page")).transform.split(",")[0]?.replace("matrix(",""))||1);
-    const free=l.clientHeight - 2 - used - 14*(items-1);
+    const kids=[...l.children], used=kids.reduce((s,k)=>s+k.offsetHeight,0); /* layout px: unaffected by zoom or page scale */
+    const free=l.clientHeight - 6 - used - 14*(items-1);
     if (free>0) l.style.setProperty("--item-gap", Math.min(30, 14 + free/(items-1)) + "px");
   }
 }
-function fit(){ spread(); for (const w of document.querySelectorAll(".sheet-wrap")){ const p=w.querySelector(".page"), k=Math.min(1, w.clientWidth/p.offsetWidth);
+/* if a column holds more than fits, shrink its type a little (food down to 88%, drinks down to 82%) until it does */
+function shrinkCols(){
+  for (const cols of document.querySelectorAll(".cols")){
+    cols.querySelectorAll(".food .list").forEach(l=>l.style.setProperty("--item-gap","14px"));
+    for (const [sel, min] of [[".food", 0.88], [".side", 0.82]]){
+      const col=cols.querySelector(sel), kids=[...col.children]; let z=1;
+      kids.forEach(k=>k.style.zoom="");
+      const over=()=>Math.max(...kids.map(k=>k.getBoundingClientRect().bottom)) > cols.getBoundingClientRect().bottom + 1;
+      while (over() && z > min + 0.001){ z=+(z-0.02).toFixed(2); kids.forEach(k=>k.style.zoom=z); }
+    }
+  }
+}
+function fit(){ shrinkCols(); spread(); for (const w of document.querySelectorAll(".sheet-wrap")){ const p=w.querySelector(".page"), k=Math.min(1, w.clientWidth/p.offsetWidth);
   p.style.transform = k<1 ? `scale(${k})` : ""; w.style.height=(p.offsetHeight*k)+"px"; } }
 addEventListener("resize",fit); fit(); if(document.fonts) document.fonts.ready.then(fit);
 </script>

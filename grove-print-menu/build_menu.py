@@ -125,8 +125,9 @@ def build_pdf(html):
                      "Make sure grove-print-menu/assets/fonts/ is present; no PDF was made.")
         pg.wait_for_timeout(800)
         over = pg.evaluate("""() => [...document.querySelectorAll('.page')].map(p => {
-            const f=p.querySelector('.food'), s=p.querySelector('.side');
-            return Math.max(f.scrollHeight-f.clientHeight, s.scrollHeight-s.clientHeight); })""")
+            const c=p.querySelector('.cols'), lim=c.getBoundingClientRect().bottom;
+            const bottom=el=>Math.max(...[...el.children].map(k=>k.getBoundingClientRect().bottom), el.getBoundingClientRect().top);
+            return Math.round(Math.max(0, bottom(p.querySelector('.food'))-lim, bottom(p.querySelector('.side'))-lim)); })""")
         pg.emulate_media(media="print")
         pg.pdf(path=str(pdf), width="8.5in", height="14in", print_background=True,
                margin={"top": "0", "right": "0", "bottom": "0", "left": "0"})
